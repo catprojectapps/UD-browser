@@ -3,7 +3,7 @@ name: UD Browser Linux
 on:
   workflow_dispatch:
   push:
-    branches: [main, "feat/**"]
+    branches: [main]
     paths:
       - "browser/**"
       - "build/**"
@@ -66,13 +66,13 @@ jobs:
             libegl1-mesa-dev libgl1-mesa-dev \
             nasm yasm zip unzip curl wget xz-utils patchelf \
 
-      - name: Configure ccache
+      - name: Cache sccache
         uses: actions/cache@v4
         with:
           path: .cache/sccache
-          key: ud-firefox-ccache-${{ runner.os }}-${{ hashFiles('browser/**', 'build/**', 'toolkit/**') }}
+          key: ud-firefox-sccache-${{ runner.os }}-${{ hashFiles('browser/**', 'build/**', 'toolkit/**') }}
           restore-keys: |
-            ud-firefox-ccache-${{ runner.os }}-
+            ud-firefox-sccache-${{ runner.os }}-
 
       - name: Bootstrap Firefox build environment
         env:
