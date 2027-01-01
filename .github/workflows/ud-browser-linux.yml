@@ -33,9 +33,11 @@ on:
 permissions:
   contents: read
 
+# Keep an active Firefox build alive. New runs for the same ref wait instead
+# of sending a cancellation signal to the in-progress compilation.
 concurrency:
   group: ud-browser-linux-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -64,7 +66,7 @@ jobs:
             libpulse-dev libasound2-dev libx11-xcb-dev \
             libdrm-dev libgbm-dev libxkbcommon-dev \
             libegl1-mesa-dev libgl1-mesa-dev \
-            nasm yasm zip unzip curl wget xz-utils patchelf \
+            nasm yasm zip unzip curl wget xz-utils patchelf
 
       - name: Cache sccache
         uses: actions/cache@v4
