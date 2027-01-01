@@ -9,8 +9,7 @@ on:
       - "build/**"
       - "config/**"
       - "dom/**"
-      - " netwerk/**"
-      - " netwerk/**"
+      - "netwerk/**"
       - "toolkit/**"
       - "moz.configure"
       - "moz.build"
@@ -23,7 +22,7 @@ on:
       - "build/**"
       - "config/**"
       - "dom/**"
-      - " netwerk/**"
+      - "netwerk/**"
       - "toolkit/**"
       - "moz.configure"
       - "moz.build"
@@ -71,7 +70,7 @@ jobs:
       - name: Configure ccache
         uses: actions/cache@v4
         with:
-          path: ~/.cache/ccache
+          path: .cache/ccache
           key: ud-firefox-ccache-${{ runner.os }}-${{ hashFiles('browser/**', 'build/**', 'toolkit/**') }}
           restore-keys: |
             ud-firefox-ccache-${{ runner.os }}-
@@ -95,14 +94,13 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          mkdir -p AppDir/usr
+          mkdir -p AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/scalable/apps
           PACKAGE="$(find obj-ud/dist -maxdepth 1 -type f -name 'firefox-*.linux-*.tar.*' | head -n 1)"
           test -n "$PACKAGE"
           tar -xf "$PACKAGE" -C AppDir/usr
           FIREFOX_DIR="$(find AppDir/usr -mindepth 1 -maxdepth 1 -type d -name 'firefox*' | head -n 1)"
           test -n "$FIREFOX_DIR"
           ln -s "usr/$(basename "$FIREFOX_DIR")/firefox" AppDir/AppRun
-          mkdir -p AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/128x128/apps
           cat > AppDir/usr/share/applications/ud-browser.desktop <<'EOF'
           [Desktop Entry]
           Type=Application
@@ -115,10 +113,14 @@ jobs:
           StartupNotify=true
           MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
           EOF
-          ICON="$(find "$FIREFOX_DIR" -type f \( -name 'default128.png' -o -name 'default.png' \) | head -n 1)"
-          if [ -n "$ICON" ]; then
-            cp "$ICON" AppDir/usr/share/icons/hicolor/128x128/apps/ud-browser.png
-          fi
+          cat > AppDir/ud-browser.svg <<'EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+            <rect width="128" height="128" rx="28" fill="#111111"/>
+            <path d="M28 34h18v42c0 10 6 16 18 16s18-6 18-16V34h18v43c0 21-14 33-36 33S28 98 28 77V34z" fill="#ffffff"/>
+            <circle cx="100" cy="28" r="9" fill="#78d7c0"/>
+          </svg>
+          EOF
+          cp AppDir/ud-browser.svg AppDir/usr/share/icons/hicolor/scalable/apps/ud-browser.svg
           wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool
           chmod +x appimagetool
           ARCH=x86_64 ./appimagetool AppDir UD-Browser-x86_64.AppImage
