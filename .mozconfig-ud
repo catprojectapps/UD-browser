@@ -1,9 +1,9 @@
 # UD Browser release build configuration.
-# The build uses Firefox's normal browser application and official branding
-# assets; the fork's own product strings are maintained in the branding tree.
+# Use Firefox's standard browser application with the fork's branding.
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-ud
 
 ac_add_options --enable-application=browser
 ac_add_options --with-branding=browser/branding/official
+ac_add_options --with-ccache
 ac_add_options --enable-release
 ac_add_options --disable-tests
