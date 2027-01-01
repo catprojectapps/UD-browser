@@ -89,6 +89,21 @@ jobs:
           MOZCONFIG: ${{ github.workspace }}/.mozconfig-ud
           SCCACHE_DIR: ${{ github.workspace }}/.cache/sccache
         run: |
+          set -euo pipefail
+          (
+            while true; do
+              echo "::group::Runner resource snapshot $(date -u +%FT%TZ)"
+              free -h
+              echo "--- memory pressure ---"
+              cat /proc/pressure/memory || true
+              echo "--- largest processes (RSS in KB) ---"
+              ps -eo pid,comm,rss --sort=-rss | head -n 12
+              echo "::endgroup::"
+              sleep 60
+            done
+          ) &
+          MONITOR_PID=$!
+          trap 'kill "$MONITOR_PID" 2>/dev/null || true' EXIT
           ./mach build
           ./mach package
           sccache --show-stats
