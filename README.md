@@ -1,18 +1,35 @@
-![Firefox Browser](./docs/readme/readme-banner.svg)
+# UD Browser
 
-[Firefox](https://firefox.com/) is a fast, reliable and private web browser from the non-profit [Mozilla organization](https://mozilla.org/).
+UD Browser is an independent browser built from the Mozilla Firefox source code.
 
-### Contributing
+The project keeps Firefox's browser engine, privacy protections, extension support,
+standards support, and normal browsing features while adding UD Browser branding
+and project-specific functionality.
 
-To learn how to contribute to Firefox read the [Firefox Contributors' Quick Reference document](https://source.firefox.dev/docs/contributing/contribution_quickref.html).
+## Building
 
-We use [bugzilla.mozilla.org](https://bugzilla.mozilla.org/) as our issue tracker, please file bugs there.
+This repository uses the standard Firefox `mach` build system.
 
-### Resources
+For a local Linux release build:
 
-* [Firefox Source Docs](https://source.firefox.dev/docs/) is our primary documentation repository
-* Nightly development builds can be downloaded from [Firefox Nightly page](https://www.mozilla.org/firefox/channel/desktop/#nightly)
+1. Install the prerequisites described in the
+   [Firefox Linux build guide](https://source.firefox.dev/docs/setup/linux_build.html).
+2. Use the repository's UD Browser configuration:
 
-If you have a question about developing Firefox, and can't find the solution
-on [Firefox Source Docs](https://source.firefox.dev/docs/), you can try asking your question on Matrix at
-chat.mozilla.org in the [Introduction channel](https://chat.mozilla.org/#/room/#introduction:mozilla.org).
+   ```sh
+   MOZCONFIG="$PWD/.mozconfig-ud" ./mach bootstrap --application-choice=browser
+   MOZCONFIG="$PWD/.mozconfig-ud" ./mach build
+   MOZCONFIG="$PWD/.mozconfig-ud" ./mach package
+   ```
+
+GitHub Actions provides a Linux build workflow that uploads the packaged browser
+and an AppImage as workflow artifacts.
+
+## Source and licensing
+
+UD Browser is based on Firefox. Firefox source files retain their original
+copyright notices and licenses. The Mozilla Public License 2.0 applies to
+covered files; see [LICENSE](LICENSE) and the license notices in individual
+source files.
+
+This project is independent and is not an official Mozilla product.
