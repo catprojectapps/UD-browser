@@ -79,6 +79,9 @@ jobs:
           MOZCONFIG: ${{ github.workspace }}/.mozconfig-ud
         run: ./mach bootstrap --application-choice=browser --no-interactive
 
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
       - name: Build UD Browser
         env:
           MOZCONFIG: ${{ github.workspace }}/.mozconfig-ud
@@ -121,7 +124,7 @@ jobs:
           cp AppDir/ud-browser.svg AppDir/usr/share/icons/hicolor/scalable/apps/ud-browser.svg
           wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool
           chmod +x appimagetool
-          ARCH=x86_64 ./appimagetool AppDir UD-Browser-x86_64.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 ./appimagetool AppDir UD-Browser-x86_64.AppImage
 
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
