@@ -1,0 +1,9 @@
+# UD Browser release build configuration.
+# Use Firefox's standard browser application with the fork's branding.
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-ud
+
+ac_add_options --enable-application=browser
+ac_add_options --with-branding=browser/branding/official
+ac_add_options --with-ccache=sccache
+ac_add_options --enable-release
+ac_add_options --disable-tests

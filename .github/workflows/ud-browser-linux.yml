@@ -1,0 +1,137 @@
+name: UD Browser Linux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "browser/**"
+      - "build/**"
+      - "config/**"
+      - "dom/**"
+      - "netwerk/**"
+      - "toolkit/**"
+      - "moz.configure"
+      - "moz.build"
+      - "mach"
+      - ".mozconfig-ud"
+      - ".github/workflows/ud-browser-linux.yml"
+  pull_request:
+    paths:
+      - "browser/**"
+      - "build/**"
+      - "config/**"
+      - "dom/**"
+      - "netwerk/**"
+      - "toolkit/**"
+      - "moz.configure"
+      - "moz.build"
+      - "mach"
+      - ".mozconfig-ud"
+      - ".github/workflows/ud-browser-linux.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ud-browser-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Install build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang lld llvm cmake ninja-build \
+            python3 python3-dev python3-pip python3-venv \
+            libgtk-3-dev libdbus-glib-1-dev libxt-dev \
+            libpulse-dev libasound2-dev libx11-xcb-dev \
+            libdrm-dev libgbm-dev libxkbcommon-dev \
+            libegl1-mesa-dev libgl1-mesa-dev \
+            nasm yasm zip unzip curl wget xz-utils patchelf \
+
+      - name: Configure ccache
+        uses: actions/cache@v4
+        with:
+          path: .cache/sccache
+          key: ud-firefox-ccache-${{ runner.os }}-${{ hashFiles('browser/**', 'build/**', 'toolkit/**') }}
+          restore-keys: |
+            ud-firefox-ccache-${{ runner.os }}-
+
+      - name: Bootstrap Firefox build environment
+        env:
+          MOZCONFIG: ${{ github.workspace }}/.mozconfig-ud
+        run: ./mach bootstrap --application-choice=browser --no-interactive
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Build UD Browser
+        env:
+          MOZCONFIG: ${{ github.workspace }}/.mozconfig-ud
+          SCCACHE_DIR: ${{ github.workspace }}/.cache/sccache
+        run: |
+          ./mach build
+          ./mach package
+          sccache --show-stats
+
+      - name: Assemble AppImage
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/scalable/apps
+          PACKAGE="$(find obj-ud/dist -maxdepth 1 -type f -name 'firefox-*.linux-*.tar.*' | head -n 1)"
+          test -n "$PACKAGE"
+          tar -xf "$PACKAGE" -C AppDir/usr
+          FIREFOX_DIR="$(find AppDir/usr -mindepth 1 -maxdepth 1 -type d -name 'firefox*' | head -n 1)"
+          test -n "$FIREFOX_DIR"
+          ln -s "usr/$(basename "$FIREFOX_DIR")/firefox" AppDir/AppRun
+          cat > AppDir/usr/share/applications/ud-browser.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=UD Browser
+          Comment=Browse the web with UD Browser
+          Exec=AppRun %u
+          Icon=ud-browser
+          Categories=Network;WebBrowser;
+          Terminal=false
+          StartupNotify=true
+          MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+          EOF
+          cat > AppDir/ud-browser.svg <<'EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+            <rect width="128" height="128" rx="28" fill="#111111"/>
+            <path d="M28 34h18v42c0 10 6 16 18 16s18-6 18-16V34h18v43c0 21-14 33-36 33S28 98 28 77V34z" fill="#ffffff"/>
+            <circle cx="100" cy="28" r="9" fill="#78d7c0"/>
+          </svg>
+          EOF
+          cp AppDir/ud-browser.svg AppDir/usr/share/icons/hicolor/scalable/apps/ud-browser.svg
+          wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool
+          chmod +x appimagetool
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 ./appimagetool AppDir UD-Browser-x86_64.AppImage
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ud-browser-linux-x86_64
+          path: |
+            obj-ud/dist/firefox-*.linux-*.tar.*
+            UD-Browser-x86_64.AppImage
+          if-no-files-found: error
+          retention-days: 14
