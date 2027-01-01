@@ -65,12 +65,11 @@ jobs:
             libdrm-dev libgbm-dev libxkbcommon-dev \
             libegl1-mesa-dev libgl1-mesa-dev \
             nasm yasm zip unzip curl wget xz-utils patchelf \
-            ccache
 
       - name: Configure ccache
         uses: actions/cache@v4
         with:
-          path: .cache/ccache
+          path: .cache/sccache
           key: ud-firefox-ccache-${{ runner.os }}-${{ hashFiles('browser/**', 'build/**', 'toolkit/**') }}
           restore-keys: |
             ud-firefox-ccache-${{ runner.os }}-
@@ -83,12 +82,11 @@ jobs:
       - name: Build UD Browser
         env:
           MOZCONFIG: ${{ github.workspace }}/.mozconfig-ud
-          CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
+          SCCACHE_DIR: ${{ github.workspace }}/.cache/sccache
         run: |
-          ccache --max-size=5G
           ./mach build
           ./mach package
-          ccache --show-stats
+          sccache --show-stats
 
       - name: Assemble AppImage
         shell: bash
