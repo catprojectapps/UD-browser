@@ -77,7 +77,7 @@ jobs:
       - name: Bootstrap Firefox build environment
         env:
           MOZCONFIG: ${{ github.workspace }}/.mozconfig-ud
-        run: ./mach bootstrap --application-choice=browser --no-interactive
+        run: ./mach bootstrap --application-choice=browser
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
