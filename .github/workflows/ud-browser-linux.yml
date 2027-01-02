@@ -84,10 +84,21 @@ jobs:
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
 
+      - name: Add emergency swap for memory-heavy Rust compilation
+        run: |
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+          df -h /
+
       - name: Build UD Browser
         env:
           MOZCONFIG: ${{ github.workspace }}/.mozconfig-ud
           SCCACHE_DIR: ${{ github.workspace }}/.cache/sccache
+          MOZ_PARALLEL_BUILD: 1
+          CARGO_BUILD_JOBS: 1
         run: |
           set -euo pipefail
           (
